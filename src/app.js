@@ -326,6 +326,7 @@ let dl; window.claude?.use?.('downloads').then(d => dl = d).catch(() => {});
 async function deliver(bytes, name, type) {
   if (FJ) return FJ.save(bytes, name);
   if (window.claude?.use) { dl ||= await window.claude.use('downloads'); if (!dl) { toast('Nedlasting er ikke tilgjengelig i denne visningen.'); return false; } await dl.save({ filename: name, data: new Blob([bytes], { type }) }); return true; }
+  if (/iPhone|iPad|Mac/.test(navigator.userAgent) && isTouch && navigator.canShare) { const f = new File([bytes], name, { type }); if (navigator.canShare({ files: [f] })) try { await navigator.share({ files: [f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; } } // iPhone: «Arkiver i Filer»
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); return true;
 }
 // Hele dokumentet med tegnelaget. keep: kan endres videre her.
@@ -789,6 +790,7 @@ if (FJ) { // Oppdatering finnes bare i Windows-programmet; nettsiden er alltid s
 FJ?.onOpen(f => openBytes(f.name, new Uint8Array(f.bytes)));
 store().then(v => { if (v && !S) { const b = $('bResume'); b.hidden = false; b.textContent = 'Fortsett med ' + v.name; b.onclick = () => openBytes(v.name, v.bytes, v.data).then(() => dirty = true); } });
 $('bDemo').onclick = async () => { const { demo } = await import('./demo.js'); openBytes('Eksempeltegning.pdf', await demo()); };
-if (!FJ && !window.claude && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!FJ && !window.claude && location.protocol !== 'file:') { $('lis').hidden = false; if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (location.hash === '#delt') (async () => { history.replaceState(null, '', './'); const c = await caches.open('delt'), r = await c.match('delt.pdf'); if (!r) return; const b = new Uint8Array(await r.arrayBuffer()); await c.delete('delt.pdf'); openBytes(decodeURIComponent(r.headers.get('x-navn')), b); })().catch(console.error); }
 fontsReady.then(() => S && drawAll());
 if (location.hash === '#test') window.__t = { flat, applyPages, layout, get S() { return S; }, core, setTool, get zoom() { return zoom; }, prims, openBytes };

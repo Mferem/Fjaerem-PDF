@@ -4,6 +4,8 @@ Program for å vise, måle, merke, endre, dele, slå sammen og skrive ut PDF-teg
 
 **Last ned:** hent `Fjaerem-PDF-installasjon.exe` under [Releases](../../releases/latest). Programmet oppdaterer seg selv etterpå.
 
+**Mobil:** åpne https://mferem.github.io/Fjaerem-PDF/ og legg siden til på hjemskjermen.
+
 Avstandssjekken er et hjelpemiddel. Den vurderer bare avstander i plan, og erstatter ikke prosjektering eller kontroll.
 
 ## Gi ut en ny versjon

@@ -15,3 +15,10 @@ console.log((fs.statSync('dist/index.html').size / 1e6).toFixed(2) + ' MB');
 const nm = 'node_modules/', js2 = f => JSON.stringify(read(f)).replace(/\ufffd/g, '\\ufffd');
 fs.writeFileSync('dist/ocr.js', `window.FJOCR={core:${js2(nm + 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js')},worker:${js2(nm + 'tesseract.js/dist/worker.min.js')},lang:"${b64(nm + '@tesseract.js-data/nor/4.0.0_best_int/nor.traineddata.gz')}"};`);
 for (const f of ['index.html', 'ocr.js']) fs.copyFileSync('dist/' + f, 'desk/' + f);
+
+// Nettapp for mobil: dist/web legges ut på GitHub Pages
+const { createHash } = await import('crypto'), hash = f => createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 12);
+fs.rmSync('dist/web', { recursive: true, force: true }); fs.cpSync('web', 'dist/web', { recursive: true }); for (const f of ['index.html', 'ocr.js']) fs.copyFileSync('dist/' + f, 'dist/web/' + f);
+fs.writeFileSync('dist/web/sw.js', read('web/sw.js').replace('%HASH%', hash('dist/index.html')).replace('%OCR%', hash('dist/ocr.js')));
+const libs = ['pdfjs-dist', 'pdf-lib', '@pdf-lib/fontkit', '@pdf-lib/standard-fonts', '@pdf-lib/upng', 'pako', 'tslib', 'fflate', 'tesseract.js', 'tesseract.js-core', '@tesseract.js-data/nor', 'lucide-static', '@fontsource-variable/schibsted-grotesk'];
+fs.writeFileSync('dist/web/lisenser.txt', 'Fjærem PDF bruker disse bibliotekene og skriftene.\n\n' + libs.filter(n => fs.existsSync(nm + n)).map(n => { const f = fs.readdirSync(nm + n).find(x => /^(licen[sc]e|copying)/i.test(x)), p = JSON.parse(read(nm + n + '/package.json')); return `===== ${n} ${p.version} (${p.license}) =====\n${f ? read(nm + n + '/' + f) : 'Se ' + (p.homepage || p.repository?.url || 'https://www.npmjs.com/package/' + n)}\n`; }).join('\n') + fs.readdirSync(sd).filter(f => /licen/i.test(f)).map(f => `\n===== ${f} =====\n${read(sd + f)}`).join('\n'));
