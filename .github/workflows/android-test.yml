@@ -19,7 +19,7 @@ jobs:
       - run: npm ci && npm run build
       - run: gradle -p android assembleGithubDebug --no-daemon -q
       - run: |
-          pip install --break-system-packages websockets
+          pip install --break-system-packages websockets pillow
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
