@@ -26,7 +26,7 @@ print(sh(f'am start -W -a android.intent.action.VIEW -t application/pdf -d file:
 sjekk('Åpner PDF fra annen app', 'prove.pdf' in side()['title'], side()['title'])
 js("document.querySelector('#bPages').click()"); time.sleep(3); bilde('3-sider'); sh('input keyevent 4'); time.sleep(2); sjekk('Tilbake lukker sidevisningen', js("document.querySelector('#org').hidden")['result'].get('value') is True)
 js("document.querySelector('#bSave').click()"); time.sleep(1); js("document.querySelector('dialog [value=final]').click()"); time.sleep(8); bilde('4-lagre'); t = topp(); sjekk('Lagre åpner Android sin dialog', 'documentsui' in t, t)
-sh('uiautomator dump /sdcard/u.xml'); x = sh('cat /sdcard/u.xml'); k = re.search(r'text="(?:SAVE|Save)"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"', x)
+sh('uiautomator dump /sdcard/u.xml'); x = sh('cat /sdcard/u.xml'); k = re.search(r'text="(?:SAVE|Save)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
 if k: a = [int(v) for v in k.groups()]; sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}'); time.sleep(6)
 bilde('5-lagret'); m = js("document.querySelector('#toast').textContent")['result'].get('value'); f = sh('ls -la /sdcard/Download /sdcard/Documents 2>/dev/null'); sjekk('Filen er lagret', 'Lagret' in str(m) and 'prove' in f, f'{m} | {f}')
 js("document.querySelector('#bPrint').click()"); time.sleep(3); bilde('6-skrivut'); js("document.querySelector('dialog [value=print]').click()"); time.sleep(12); bilde('7-skriver'); t = topp(); sjekk('Skriv ut åpner Android sin skriverdialog', 'printspooler' in t, t); sh('input keyevent 4'); time.sleep(3)
