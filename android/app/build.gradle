@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' version '8.13.0' }
+def v = new groovy.json.JsonSlurper().parse(file('../../desk/package.json')).version
+def d = v.tokenize('.')*.toInteger()
+android {
+  namespace 'no.fjaerem.pdf'
+  compileSdk 36
+  defaultConfig { applicationId 'no.fjaerem.pdf'; minSdk 26; targetSdk 36; versionName v; versionCode d[0] * 10000 + d[1] * 100 + d[2] }
+  buildFeatures { buildConfig true }
+  flavorDimensions = ['kanal']
+  productFlavors {
+    github { dimension 'kanal'; buildConfigField 'boolean', 'OPPDATERING', 'true' }  // sier fra om ny versjon
+    play { dimension 'kanal'; buildConfigField 'boolean', 'OPPDATERING', 'false' }   // uten nettilgang, Google Play oppdaterer
+  }
+  signingConfigs { utgivelse { def k = System.getenv('NOKKELFIL'); if (k) { storeFile file(k); storeType 'PKCS12'; storePassword System.getenv('NOKKELPASS'); keyAlias 'fjaerem'; keyPassword System.getenv('NOKKELPASS') } } }
+  buildTypes { release { minifyEnabled false; if (System.getenv('NOKKELFIL')) signingConfig signingConfigs.utgivelse } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  sourceSets { main { assets.srcDirs = ["$buildDir/nett"] } }
+  lint { checkReleaseBuilds false }
+}
+def nett = tasks.register('nett', Copy) { from('../../dist/web') { include 'index.html', 'ocr.js', 'lisenser.txt' }; into "$buildDir/nett/www" }
+tasks.named('preBuild') { dependsOn nett }

@@ -34,3 +34,44 @@ jobs:
             gh release delete "$v" --yes --cleanup-tag
           fi
           gh release create "$v" "$exe" "$exe.blockmap" ut/latest.yml --target "$GITHUB_SHA" --title "Fjærem PDF ${v#v}" --notes "Last ned Fjaerem-PDF-installasjon.exe og kjør den. Er programmet installert fra før, oppdaterer det seg selv."
+  android:
+    needs: windows
+    runs-on: ubuntu-latest
+    env:
+      NOKKEL: ${{ secrets.ANDROID_NOKKEL }}
+    steps:
+      - id: klar
+        run: if [ -n "$NOKKEL" ]; then echo ja=1 >> "$GITHUB_OUTPUT"; else echo "::warning::Hemmeligheten ANDROID_NOKKEL mangler, så Android-appen blir ikke lagt ut."; fi
+      - if: steps.klar.outputs.ja
+        uses: actions/checkout@v5
+      - if: steps.klar.outputs.ja
+        uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - if: steps.klar.outputs.ja
+        uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - if: steps.klar.outputs.ja
+        uses: gradle/actions/setup-gradle@v5
+        with: { gradle-version: 8.14.3 }
+      - if: steps.klar.outputs.ja
+        name: Bygg og legg ut
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v="v$(node -p "require('./desk/package.json').version")"
+          if gh release view "$v" --json assets --jq '.assets[].name' | grep -qx Fjaerem-PDF-android.apk; then echo "$v har alt Android-appen."; exit 0; fi
+          N="$(printf %s "$NOKKEL" | tr -d '[:space:]')"
+          export NOKKELFIL="$RUNNER_TEMP/nokkel.p12" NOKKELPASS="${N%%:*}"
+          echo "::add-mask::$NOKKELPASS"
+          printf %s "${N#*:}" | base64 -d > "$NOKKELFIL"
+          npm ci && npm run build
+          gradle -p android assembleGithubRelease bundlePlayRelease --no-daemon -q
+          "$(ls -d $ANDROID_HOME/build-tools/36* | head -1)/apksigner" verify --print-certs android/app/build/outputs/apk/github/release/app-github-release.apk
+          rm -f "$NOKKELFIL"
+          cp android/app/build/outputs/apk/github/release/app-github-release.apk Fjaerem-PDF-android.apk
+          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab Fjaerem-PDF-play.aab
+          gh release upload "$v" Fjaerem-PDF-android.apk
+      - if: steps.klar.outputs.ja
+        uses: actions/upload-artifact@v4
+        with: { name: google-play, path: Fjaerem-PDF-play.aab, if-no-files-found: ignore }
