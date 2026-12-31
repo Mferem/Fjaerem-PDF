@@ -23,7 +23,7 @@ sjekk('Står i «Del»', PK in sh('cmd package query-activities --brief -a andro
 sh(f'am start -W -n {PK}/.MainActivity'); time.sleep(12); bilde('1-start'); sjekk('Starter', 'Fjærem PDF' in side()['title'], side()['title'])
 adb('push', 'test/prove.pdf', '/sdcard/Download/prove.pdf'); sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(4)
 ut = sh("content query --uri content://media/external/file --projection _id:_display_name | grep prove.pdf"); print(ut); fid = re.search(r'_id=(\d+)', ut).group(1)
-adb('root'); time.sleep(4); print(sh(f'am start -W -a android.intent.action.VIEW -t application/pdf -d content://media/external/file/{fid} --grant-read-uri-permission -n {PK}/.MainActivity')); time.sleep(10); bilde('2-aapnet')
+adb('root'); time.sleep(4); print(sh(f'am start -W -a android.intent.action.VIEW -t application/pdf -d content://media/external/file/{fid} --grant-read-uri-permission -n {PK}/.MainActivity')); time.sleep(10); bilde('2-aapnet'); print(sh('logcat -d -s FjaeremPDF:E')[-1500:])
 sjekk('Åpner PDF fra annen app', 'prove.pdf' in side()['title'], side()['title'])
 js("document.querySelector('#bPages').click()"); time.sleep(3); bilde('3-sider'); sh('input keyevent 4'); time.sleep(2); sjekk('Tilbake lukker sidevisningen', js("document.querySelector('#org').hidden")['result'].get('value') is True)
 js("document.querySelector('#bSave').click()"); time.sleep(1); js("document.querySelector('dialog [value=final]').click()"); time.sleep(8); bilde('4-lagre'); t = topp(); sjekk('Lagre åpner Android sin dialog', 'documentsui' in t, t)

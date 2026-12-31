@@ -127,7 +127,7 @@ public class MainActivity extends Activity {
         if (navn == null) navn = "Dokument.pdf"; if (!navn.toLowerCase(Locale.ROOT).endsWith(".pdf")) navn += ".pdf";
         synchronized (inn) { inn.put(id, f); ko.add(new JSONObject().put("id", id).put("navn", navn).toString()); }
         js("window.__fjInn&&__fjInn()");
-      } catch (Exception e) { js("window.__fjMelding&&__fjMelding('Klarte ikke å lese filen fra den andre appen.')"); }
+      } catch (Exception e) { android.util.Log.e("FjaeremPDF", "Lesing feilet", e); js("window.__fjMelding&&__fjMelding('Klarte ikke å lese filen fra den andre appen.')"); }
     }).start();
   }
 
