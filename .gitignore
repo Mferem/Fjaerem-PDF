@@ -3,3 +3,5 @@ dist/
 desk/ut/
 desk/index.html
 desk/ocr.js
+android/**/build/
+android/.gradle/

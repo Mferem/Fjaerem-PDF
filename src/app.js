@@ -7,7 +7,7 @@ import { zipSync } from 'fflate';
 import Tess from 'tesseract.js/dist/tesseract.esm.min.js';
 const { createWorker } = Tess;
 import { check } from './check.js';
-const { ap, inv } = core, $ = i => document.getElementById(i), FJ = window.fj, isTouch = matchMedia('(pointer:coarse)').matches;
+const { ap, inv } = core, $ = i => document.getElementById(i), FJ = window.fj, AND = window.FjAndroid, isTouch = matchMedia('(pointer:coarse)').matches;
 pdfjs.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
 class StdFonts { async fetch({ filename }) { if (!STD[filename]) throw Error(filename); return STD[filename].slice(); } }
 const openPdf = b => pdfjs.getDocument({ data: b.slice(), StandardFontDataFactory: StdFonts, useSystemFonts: false, isEvalSupported: false, fontExtraProperties: true }).promise;
@@ -323,7 +323,10 @@ async function readImg(f, max = 2400) {
   return { src: /png|gif|webp|svg/.test(f.type) ? c.toDataURL() : c.toDataURL('image/jpeg', .88), w: c.width, h: c.height };
 }
 let dl; window.claude?.use?.('downloads').then(d => dl = d).catch(() => {});
+// Android-appen: filen sendes i biter, og Android viser sin egen lagre- eller skriverdialog
+async function toAndroid(bytes, go) { if (!AND.start()) return false; for (let i = 0; i < bytes.length; i += 786432) { if (!AND.del(toB64(bytes.subarray(i, i + 786432)))) return false; await new Promise(r => setTimeout(r)); } return new Promise(r => { window.__fjFerdig = ok => { window.__fjFerdig = null; r(ok); }; go(); }); }
 async function deliver(bytes, name, type) {
+  if (AND) return toAndroid(bytes, () => AND.lagre(name, type));
   if (FJ) return FJ.save(bytes, name);
   if (window.claude?.use) { dl ||= await window.claude.use('downloads'); if (!dl) { toast('Nedlasting er ikke tilgjengelig i denne visningen.'); return false; } await dl.save({ filename: name, data: new Blob([bytes], { type }) }); return true; }
   if (/iPhone|iPad|Mac/.test(navigator.userAgent) && isTouch && navigator.canShare) { const f = new File([bytes], name, { type }); if (navigator.canShare({ files: [f] })) try { await navigator.share({ files: [f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; } } // iPhone: «Arkiver i Filer»
@@ -649,7 +652,7 @@ async function printDlg() {
    <fieldset><legend>Innhold</legend><label><input type="checkbox" id="nt" ${old.nt === false ? '' : 'checked'}>Ta med notater og mål</label><label><input type="checkbox" id="ct" ${old.ct ? 'checked' : ''}>Skriv et kontrollmål på 100 mm nederst</label></fieldset>
    ${FJ ? `<fieldset><legend>Skriver</legend>${q('dev', 'Skriver', [...prn.map(p => [p.name, p.displayName || p.name]), ['', 'Velg i Windows sin dialog']])}<label>Antall<input type="text" id="cop" inputmode="numeric" value="1"></label>${q('dup', 'Tosidig', [['simplex', 'Nei'], ['longEdge', 'Vend på langsiden'], ['shortEdge', 'Vend på kortsiden']])}<label><input type="checkbox" id="col" ${old.col === false ? '' : 'checked'}>Farger</label></fieldset>` : ''}
    </div><div class="pv"><div id="pv"></div><p id="pi" role="status"></p></div></div>
-   <div class="row end"><button class="knapp sekundaer" value="">Avbryt</button><button class="knapp ${FJ ? 'sekundaer' : ''}" value="pdf">${FJ ? 'Lagre som PDF' : 'Lag utskriftsfil (PDF)'}</button>${FJ ? '<button class="knapp" value="print">Skriv ut</button>' : ''}</div>${FJ ? '' : '<p>Nettsiden kan ikke skrive ut selv. Åpne utskriftsfilen og velg «Faktisk størrelse» i skriverdialogen.</p>'}`, d => d.res, d => {
+   <div class="row end"><button class="knapp sekundaer" value="">Avbryt</button><button class="knapp ${FJ || AND ? 'sekundaer' : ''}" value="pdf">${FJ || AND ? 'Lagre som PDF' : 'Lag utskriftsfil (PDF)'}</button>${FJ || AND ? '<button class="knapp" value="print">Skriv ut</button>' : ''}</div>${FJ || AND ? '' : '<p>Nettsiden kan ikke skrive ut selv. Åpne utskriftsfilen og velg «Faktisk størrelse» i skriverdialogen.</p>'}`, d => d.res, d => {
     d.classList.add('bred'); const g = i => d.querySelector('#' + i), v = i => parseFloat(String(g(i)?.value).replace(',', '.')); let th = {};
     const up = async () => {
       const pp = d.querySelector('[name=pp]:checked').value, ps = pp === 'all' ? [...S.pages.keys()] : pp === 'cur' ? [c0] : parsePages(g('ps').value, n), oe = g('oe').value, pg = ps?.filter(i => oe === '' || (i + 1) % 2 === +oe), mode = g('mode').value, pa = g('paper').value; g('own').hidden = pa !== 'own'; g('lp').hidden = mode !== 'pct'; g('lt').hidden = mode !== 'scale'; g('lm').hidden = pa === 'same';
@@ -667,6 +670,7 @@ async function printDlg() {
   await work(async () => {
     const info = S.pages.map(p => ({ T: p.T, H: p.H, view: p.pg.view })), pdf = await core.printPdf(o.notes ? await flat() : S.bytes, o.sheets.map(s => ({ ...s, ctrl: o.ctrl, label: s.t ? `Side ${s.page + 1}, ark ${s.t[0] * s.t[3] + s.t[1] + 1} av ${s.t[2] * s.t[3]} (rad ${s.t[0] + 1}, kolonne ${s.t[1] + 1}). Arkene overlapper 10 mm.` : '' })), info);
     if (r.v === 'pdf') { if (await deliver(pdf, baseName() + ' - utskrift.pdf', 'application/pdf')) toast('Utskriftsfilen er lagret. Skriv den ut i «Faktisk størrelse».'); return; }
+    if (AND) { const f = o.sheets[0], k = [Math.min(f.w, f.h) / PT, Math.max(f.w, f.h) / PT]; if (!await toAndroid(pdf, () => AND.skrivUt(baseName(), k[0], k[1], true))) toast('Utskriften ble ikke startet.'); return; }
     const d = await openPdf(pdf); try { // Arkene tegnes i trykkoppløsning og sendes til skriveren i nøyaktig størrelse
       const jobs = []; o.sheets.forEach((s, i) => { const k = [Math.min(s.w, s.h), Math.max(s.w, s.h)].map(v => Math.round(v / PT * 10) / 10), l = jobs.at(-1); if (l && l.k.join() === k.join()) l.i.push(i); else jobs.push({ k, i: [i] }); });
       for (const j of jobs) { await FJ.printBegin(); const dpi = j.k[1] <= 432 ? 300 : j.k[1] <= 850 ? 200 : 150;
@@ -787,10 +791,17 @@ if (FJ) { // Oppdatering finnes bare i Windows-programmet; nettsiden er alltid s
   FJ.onUpdate(show); b.onclick = async () => { b.disabled = true; b.textContent = 'Ser etter …'; const r = await FJ.check(); show(r); if (r.s === 'latest') toast('Du har siste versjon.'); if (r.s === 'error') toast('Fikk ikke sjekket for oppdatering. Kontroller nettet, eller prøv igjen senere.'); };
   go.onclick = async () => { if (dirty && !await confirmBox('Du har endringer som ikke er lagret til fil. Vil du oppdatere likevel?', 'Oppdater likevel')) return; dirty = false; FJ.restart(); }; later.onclick = () => u.hidden = true;
 }
+if (AND) {
+  $('verT').textContent = 'Versjon ' + AND.versjon(); window.__fjMelding = m => toast(m);
+  window.__fjInn = async () => { const s = AND.neste(); if (!s) return; const f = JSON.parse(s), b = new Uint8Array(await (await fetch('/_inn/' + f.id)).arrayBuffer()); if ($('dlg').open) $('dlg').close(); $('org').hidden = true; openBytes(f.navn, b); };
+  window.__fjNy = v => { const u = $('upd'), [go, later] = u.querySelectorAll('button'); u.firstChild.textContent = `Versjon ${v} er ute.`; go.textContent = 'Last ned'; u.hidden = false; go.onclick = () => AND.nyVersjon(); later.onclick = () => u.hidden = true; };
+  window.__fjTilbake = () => { if ($('dlg').open) { $('dlg').close(); return true; } if (!$('org').hidden) { $('org').hidden = true; render(); return true; } if (!$('panel').hidden) { $('panel').hidden = true; return true; } if (S && (draft || sel || tool !== 'select')) { draft = null; sel = null; setTool('select'); drawAll(); return true; } return false; };
+  window.__fjInn();
+}
 FJ?.onOpen(f => openBytes(f.name, new Uint8Array(f.bytes)));
 store().then(v => { if (v && !S) { const b = $('bResume'); b.hidden = false; b.textContent = 'Fortsett med ' + v.name; b.onclick = () => openBytes(v.name, v.bytes, v.data).then(() => dirty = true); } });
 $('bDemo').onclick = async () => { const { demo } = await import('./demo.js'); openBytes('Eksempeltegning.pdf', await demo()); };
-if (!FJ && !window.claude && location.protocol !== 'file:') { $('lis').hidden = false; if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!FJ && !window.claude && location.protocol !== 'file:') { $('lis').hidden = false; if (!AND && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (location.hash === '#delt') (async () => { history.replaceState(null, '', './'); const c = await caches.open('delt'), r = await c.match('delt.pdf'); if (!r) return; const b = new Uint8Array(await r.arrayBuffer()); await c.delete('delt.pdf'); openBytes(decodeURIComponent(r.headers.get('x-navn')), b); })().catch(console.error); }
 fontsReady.then(() => S && drawAll());
 if (location.hash === '#test') window.__t = { flat, applyPages, layout, get S() { return S; }, core, setTool, get zoom() { return zoom; }, prims, openBytes };

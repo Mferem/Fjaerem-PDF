@@ -1,7 +1,7 @@
 {
  "name": "fjaerem-pdf",
  "productName": "Fjaerem PDF",
- "version": "1.2.1",
+ "version": "1.3.0",
  "description": "Vis, mål, merk og endre PDF-tegninger",
  "author": "Mads Fjærem",
  "main": "main.js",
