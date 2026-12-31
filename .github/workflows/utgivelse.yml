@@ -1,0 +1,36 @@
+name: Ny versjon
+# Bygger installasjonsfilen og legger den ut når versjonsnummeret i desk/package.json endres.
+on:
+  push:
+    branches: [main]
+    paths: [desk/package.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run build
+      - run: npm ci
+        working-directory: desk
+      - run: npx --prefix .. electron-builder --win --x64 --publish never
+        working-directory: desk
+      - name: Legg ut versjonen
+        working-directory: desk
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          exe=ut/Fjaerem-PDF-installasjon.exe
+          test -f "$exe" && test -f ut/latest.yml
+          if gh release view "$v" --json assets --jq '.assets[].name' > navn.txt 2>/dev/null; then
+            if grep -qx latest.yml navn.txt; then echo "$v er alt lagt ut. Øk versjonsnummeret for å gi ut på nytt."; exit 0; fi
+            gh release delete "$v" --yes --cleanup-tag
+          fi
+          gh release create "$v" "$exe" "$exe.blockmap" ut/latest.yml --target "$GITHUB_SHA" --title "Fjærem PDF ${v#v}" --notes "Last ned Fjaerem-PDF-installasjon.exe og kjør den. Er programmet installert fra før, oppdaterer det seg selv."

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8">
+<title>Fjærem PDF</title>
+<meta name="claude:search" content="Fjærem PDF er et program for å vise og redigere PDF-tegninger. Du åpner en PDF, setter målestokk eller kalibrerer, måler lengde, rørstrekk og areal, teller symboler, og legger til notater, tekstbobler og bilder. Tekst og bilder i PDF-en kan endres, og sider kan slås sammen, deles og klargjøres for utskrift i målestokk. Petrolfarget verktøylinje rundt en stor tegneflate; ligner Bluebeam og Acrobat.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="icon" href="%ICON32%"><link rel="manifest" href="manifest.webmanifest">
+<style>%CSS%</style></head><body>
+<header id="top">
+  <img src="%ICON64%" alt="" width="32" height="32">
+  <button class="tb" id="bOpen" title="Åpne PDF (Ctrl+O)">%i:folder-open%<span>Åpne</span></button>
+  <button class="tb" id="bSave" title="Lagre (Ctrl+S)" disabled>%i:save%<span>Lagre</span></button>
+  <button class="tb" id="bPrint" title="Skriv ut (Ctrl+P)" disabled>%i:printer%<span class="wide">Skriv ut</span></button>
+  <button class="tb" id="bPages" title="Sider: flytt, roter, slett, del" disabled>%i:files%<span class="wide">Sider</span></button>
+  <button class="tb" id="bMerge" title="Slå sammen PDF-er">%i:combine%<span class="wide">Slå sammen</span></button>
+  <button class="tb" id="bFind" title="Søk (Ctrl+F)" disabled>%i:search%<span class="wide">Søk</span></button>
+  <button class="tb" id="bCmp" title="Sammenlign med en annen revisjon" disabled>%i:layers-2%<span class="wide">Sammenlign</span></button>
+  <button class="tb" id="bUndo" title="Angre (Ctrl+Z)" aria-label="Angre" disabled>%i:undo-2%</button>
+  <button class="tb" id="bRedo" title="Gjør om (Ctrl+Y)" aria-label="Gjør om" disabled>%i:redo-2%</button>
+  <div id="fname"></div>
+  <button class="tb" id="bScale" title="Målestokk" disabled>%i:ruler%<span id="scaleTxt">Målestokk</span></button>
+  <button class="tb" id="bList" title="Måleliste og notater" disabled>%i:panel-right%<span class="wide">Liste</span></button>
+</header>
+<div id="upd" role="status" hidden><span></span><button class="knapp">Start på nytt og oppdater</button><button class="lenke">Senere</button></div>
+<main>
+  <nav id="tools" aria-label="Verktøy" hidden></nav>
+  <div id="stage">
+    <div id="view" hidden><div id="pages"></div></div>
+    <section id="start">
+      <img src="%NAVN_L%" alt="Mads Fjærem" class="logo lys"><img src="%NAVN_M%" alt="Mads Fjærem" class="logo mork">
+      <h1>Fjærem PDF</h1>
+      <p>Vis, mål, merk og endre PDF-tegninger. Filen blir på enheten din.</p>
+      <button class="knapp" id="bOpen2">Åpne PDF</button>
+      <button class="knapp sekundaer" id="bMerge2">Slå sammen PDF-er</button>
+      <button class="knapp sekundaer" id="bResume" hidden></button>
+      <button class="lenke" id="bDemo">Prøv med en eksempeltegning</button>
+      <div id="ver"><span id="verT">Versjon %VER%</span><button class="lenke" id="bUpd" hidden>Se etter oppdatering</button></div>
+    </section>
+    <div id="opts" hidden></div><div id="cmp" hidden></div>
+    <div id="nav" hidden>
+      <button id="zOut" aria-label="Zoom ut">%i:zoom-out%</button><button id="zTxt" title="Tilpass bredden">100 %</button><button id="zIn" aria-label="Zoom inn">%i:zoom-in%</button>
+      <button id="zFit" aria-label="Vis hele siden">%i:maximize%</button><span id="pg"></span>
+    </div>
+    <canvas id="loupe" width="260" height="260" hidden></canvas>
+    <div id="toast" role="status" hidden></div>
+  </div>
+  <aside id="panel" hidden></aside>
+</main>
+<section id="org" hidden aria-label="Sider"><div id="orgA"><button class="knapp" data-o="close">Ferdig</button><button data-o="all">Velg alle</button><label>Valgte sider <input id="orgS" type="text" placeholder="1-3, 8"></label><span id="orgN"></span><button data-o="rl">%i:rotate-ccw%Roter</button><button data-o="rr">%i:rotate-cw%Roter</button><button data-o="mv">%i:move-horizontal%Flytt</button><button data-o="del">%i:trash-2%Slett</button><button data-o="ins">%i:file-plus%Sett inn PDF</button><button data-o="ext">%i:file-output%Hent ut valgte</button><button data-o="split">%i:scissors%Del opp</button></div><div id="orgG"></div></section>
+<dialog id="dlg"></dialog>
+<input type="file" id="fPdf" accept="application/pdf,.pdf" hidden><input type="file" id="fPdfM" accept="application/pdf,.pdf" multiple hidden><input type="file" id="fBox" accept=".json" hidden><input type="file" id="fImg" accept="image/*" hidden>
+<script type="module">%JS%</script></body></html>

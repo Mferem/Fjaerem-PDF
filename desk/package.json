@@ -1,0 +1,62 @@
+{
+ "name": "fjaerem-pdf",
+ "productName": "Fjaerem PDF",
+ "version": "1.2.0",
+ "description": "Vis, mål, merk og endre PDF-tegninger",
+ "author": "Mads Fjærem",
+ "main": "main.js",
+ "build": {
+  "appId": "no.fjaerem.pdf",
+  "electronVersion": "45.8.3",
+  "publish": {
+   "provider": "github",
+   "owner": "Mferem",
+   "repo": "Fjaerem-PDF",
+   "releaseType": "release"
+  },
+  "files": [
+   "main.js",
+   "preload.js",
+   "index.html",
+   "app-ikon-256.png",
+   "ocr.js"
+  ],
+  "directories": {
+   "output": "ut"
+  },
+  "electronLanguages": [
+   "nb",
+   "en-US"
+  ],
+  "win": {
+   "target": [
+    "nsis"
+   ],
+   "icon": "icon.ico"
+  },
+  "fileAssociations": [
+   {
+    "ext": "pdf",
+    "name": "PDF-dokument",
+    "role": "Editor"
+   }
+  ],
+  "nsis": {
+   "oneClick": false,
+   "perMachine": false,
+   "allowToChangeInstallationDirectory": true,
+   "createDesktopShortcut": true,
+   "shortcutName": "Fjærem PDF",
+   "language": "1044",
+   "installerLanguages": [
+    "nb_NO"
+   ],
+   "artifactName": "Fjaerem-PDF-installasjon.exe",
+   "installerIcon": "icon.ico"
+  },
+  "npmRebuild": false
+ },
+ "dependencies": {
+  "electron-updater": "^6.8.11"
+ }
+}

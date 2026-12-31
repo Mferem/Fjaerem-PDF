@@ -1,0 +1,3 @@
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('fj', { save: (b, n) => ipcRenderer.invoke('save', b, n), saveMany: f => ipcRenderer.invoke('saveMany', f), printers: () => ipcRenderer.invoke('printers'), printBegin: () => ipcRenderer.invoke('printBegin'), printPage: b => ipcRenderer.invoke('printPage', b), printGo: o => ipcRenderer.invoke('printGo', o), version: () => ipcRenderer.invoke('version'), check: () => ipcRenderer.invoke('check'), restart: () => ipcRenderer.send('restart'), onUpdate: cb => ipcRenderer.on('update', (_, x) => cb(x)),
+  onOpen: cb => { ipcRenderer.on('open', (_, f) => cb(f)); ipcRenderer.send('ready'); } });
